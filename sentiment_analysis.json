@@ -1,0 +1,477 @@
+{
+  "name": "Ai Agent com Apify",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 11
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -384,
+        144
+      ],
+      "id": "2250f6d9-f6c7-4a74-99de-38dbee667b67",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.sentimentAnalysis",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        256
+      ],
+      "id": "85e884bb-bed4-4880-a36d-556cf9edaf85",
+      "name": "Sentiment Analysis"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "SbK00X0JYCPblD2wp",
+          "mode": "list",
+          "cachedResultName": "Instagram Comments Scraper (apify/instagram-comment-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/SbK00X0JYCPblD2wp/input"
+        },
+        "customBody": "{\n  \"directUrls\": [\n    \"https://www.instagram.com/p/DWBtRMljspN/?img_index=1\",\n    \"https://www.instagram.com/p/DWhrfQkFHx8/\",\n    \"https://www.instagram.com/p/DWmIgCpkZkn/?img_index=1\",\n    \"https://www.instagram.com/p/DWjLtwvACUe/\",\n    \"https://www.instagram.com/p/DWWkyT0gVWn/\",\n    \"https://www.instagram.com/p/DWUKW8Dkfd8/\",\n    \"https://www.instagram.com/p/DWIS3yKFUEP/?img_index=1\",\n    \"https://www.instagram.com/p/DWCdYcdkU-_/?img_index=1\",\n    \"https://www.instagram.com/p/DV9an5ijf_Y/?img_index=1\",\n    \"https://www.instagram.com/p/DVwMr3Fj_J8/\"\n  ],\n  \"includeNestedComments\": false,\n  \"isNewestComments\": false,\n  \"resultsLimit\": 15\n}"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        144
+      ],
+      "id": "0a089cc5-eb34-4ad9-989e-23cd3e0fce8a",
+      "name": "Run an Actor and get dataset",
+      "credentials": {
+        "apifyApi": {
+          "id": "<APIFY_CREDENTIAL_ID>",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        80,
+        144
+      ],
+      "id": "67f2e708-4dc9-441c-81b0-b0388e9d5767",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "tableId": "posts",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id_post",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.postUrl }}"
+            },
+            {
+              "fieldId": "url",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.commentUrl }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        272
+      ],
+      "id": "a67a2628-09cc-4c41-af19-b01b3344ee40",
+      "name": "Post",
+      "retryOnFail": false,
+      "credentials": {
+        "supabaseApi": {
+          "id": "<SUPABASE_CREDENTIAL_ID>",
+          "name": "DataScience_Project"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "tableId": "comentarios",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id_comentario",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.commentUrl }}"
+            },
+            {
+              "fieldId": "id_post",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.postUrl }}"
+            },
+            {
+              "fieldId": "sentimento_classificacao",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.sentimentAnalysis.category }}"
+            },
+            {
+              "fieldId": "texto",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.text }}"
+            },
+            {
+              "fieldId": "autor",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.ownerUsername }}"
+            },
+            {
+              "fieldId": "curtidas",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.likesCount }}"
+            },
+            {
+              "fieldId": "data_comentario",
+              "fieldValue": "={{ $('Sentiment Analysis').item.json.timestamp }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        592
+      ],
+      "id": "79447ea1-bf10-4957-a0ed-32ece11a8f6e",
+      "name": "Comentarios",
+      "credentials": {
+        "supabaseApi": {
+          "id": "<SUPABASE_CREDENTIAL_ID>",
+          "name": "DataScience_Project"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1a9478a0-4d61-4df3-a0b6-327094dd6070",
+              "name": "sentimento_classificacao",
+              "value": "Positive",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1056,
+        96
+      ],
+      "id": "f24d0e13-2e61-41c6-93eb-3a939f4ba371",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce0a6dd9-0a6d-405d-9060-5779e16aa43c",
+              "name": "sentimento_classificacao",
+              "value": "Neutral",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1056,
+        272
+      ],
+      "id": "3f3acf68-ed65-470e-a440-8cd859057d15",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a4f5d3d6-4f21-4183-9cd7-f5df74f4c59b",
+              "name": "sentimento_classificacao",
+              "value": "Negative",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1056,
+        464
+      ],
+      "id": "8b051cfa-0b74-4127-9d96-55e153cfe8e5",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        544,
+        496
+      ],
+      "id": "6d57b3bf-d3e3-40a4-ad2f-58ac869d2acf",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "<GEMINI_CREDENTIAL_ID>",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "<SEU_EMAIL_AQUI>",
+        "subject": "API - Instagram Comments",
+        "message": "Olá, a extração foi concluída com sucesso!",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        336,
+        0
+      ],
+      "id": "40ad3291-5584-4f4b-be24-fb905fde91f6",
+      "name": "Send a message",
+      "webhookId": "<WEBHOOK_ID_GERADO_AUTOMATICAMENTE>",
+      "executeOnce": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "<GMAIL_CREDENTIAL_ID>",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "befe1536-e706-4d44-85e6-d01bc69e3983",
+              "leftValue": "={{ $json.text.trim() }}",
+              "rightValue": null,
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        336,
+        288
+      ],
+      "id": "c723f14f-8909-4232-a72b-d3f30f85afc3",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor and get dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor and get dataset": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sentiment Analysis": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post": {
+      "main": [
+        [
+          {
+            "node": "Comentarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comentarios": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4cf822a1-8db0-4202-9294-0e314860234c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "<SEU_INSTANCE_ID_AQUI>"
+  },
+  "id": "uu6QgDZHtbxfvDcU",
+  "tags": []
+}
